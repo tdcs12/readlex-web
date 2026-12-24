@@ -42,9 +42,9 @@ jobs:
       - name: The site as on an iPhone (Chromium)
         run: node test/site.mjs chromium shots
       - name: The site as on an iPhone (WebKit, the engine of Safari)
-        run: node test/site.mjs webkit shots
+        run: node test/site.mjs webkit shots; node test/extra.mjs webkit
       - if: always()
         run: |
           sudo apt-get install -y -q imagemagick >/dev/null
-          convert shots/webkit-*.png -resize 420x +append -quality 72 all.jpg
+          convert shots/webkit-4*.png shots/webkit-x*.png -resize 420x +append -quality 72 all.jpg
           echo BEGINPIC; base64 -w 3000 all.jpg; echo ENDPIC
