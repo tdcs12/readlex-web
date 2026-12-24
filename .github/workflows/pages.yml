@@ -45,6 +45,7 @@ jobs:
         run: node test/site.mjs webkit shots
       - uses: actions/upload-artifact@v7
         if: always()
+        continue-on-error: true # the account's storage may be full
         with:
           name: screenshots
           path: shots

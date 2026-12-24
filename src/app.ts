@@ -1,4 +1,5 @@
 /** Navigation, messages and what the screens share. */
+import { allowSpeech } from './lib/speech'
 import { signal } from '@preact/signals'
 import { dicts } from './lib/dicts'
 import { t } from './lib/i18n'
@@ -84,6 +85,7 @@ export function home(to?: number) {
 }
 
 export function openBook(id: string, block?: number, off?: number, listen?: boolean) {
+  if (listen) allowSpeech()
   if (!library.get(id)) return message(t('book_missing'))
   stack.value = [{ name: 'main' }, { name: 'reader', id, block, off, listen, opening: Date.now() }]
   arm()

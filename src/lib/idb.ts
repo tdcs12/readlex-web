@@ -46,9 +46,44 @@ async function run<T>(store: StoreName, mode: IDBTransactionMode, f: (s: IDBObje
   }
 }
 
+/** The bytes of a file, kept in its place where files themselves cannot be stored. */
+interface Bytes {
+  bytesOf: string
+  data: ArrayBuffer
+}
+const isBytes = (v: unknown): v is Bytes => !!v && typeof v === 'object' && 'bytesOf' in v
+const plain = (v: unknown): v is Record<string, unknown> => !!v && Object.getPrototypeOf(v) === Object.prototype
+function hasBlob(v: unknown): boolean {
+  return v instanceof Blob || (Array.isArray(v) ? v.some(hasBlob) : plain(v) && Object.values(v).some(hasBlob))
+}
+async function toBytes(v: unknown): Promise<unknown> {
+  if (v instanceof Blob) return { bytesOf: v.type, data: await v.arrayBuffer() }
+  if (Array.isArray(v)) return Promise.all(v.map(toBytes))
+  if (plain(v)) return Object.fromEntries(await Promise.all(Object.entries(v).map(async ([k, x]) => [k, await toBytes(x)])))
+  return v
+}
+function fromBytes(v: unknown): unknown {
+  if (isBytes(v)) return new Blob([v.data], { type: v.bytesOf })
+  if (Array.isArray(v)) return v.map(fromBytes)
+  if (plain(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fromBytes(x)]))
+  return v
+}
+
 export const idb = {
-  get: <T>(s: StoreName, key: string) => run<T | undefined>(s, 'readonly', (o) => o.get(key)),
-  put: (s: StoreName, key: string, value: unknown) => run<void>(s, 'readwrite', (o) => void o.put(value, key)),
+  get: async <T>(s: StoreName, key: string) => {
+    const v = await run<unknown>(s, 'readonly', (o) => o.get(key))
+    return (s === 'rows' ? v : fromBytes(v)) as T | undefined
+  },
+  put: async (s: StoreName, key: string, value: unknown) => {
+    try {
+      await run<void>(s, 'readwrite', (o) => void o.put(value, key))
+    } catch (e) {
+      // Safari cannot store files in private windows
+      if (!hasBlob(value)) throw e
+      const bytes = await toBytes(value)
+      await run<void>(s, 'readwrite', (o) => void o.put(bytes, key))
+    }
+  },
   del: (s: StoreName, key: string) => run<void>(s, 'readwrite', (o) => void o.delete(key)),
   keys: (s: StoreName) => run<IDBValidKey[]>(s, 'readonly', (o) => o.getAllKeys()),
   /** Several changes of the rows in one transaction (a value of undefined deletes). */

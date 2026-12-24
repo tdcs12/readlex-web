@@ -80,6 +80,14 @@ export function say(text: string, lang: string, voice?: SpeechSynthesisVoice) {
   synth.speak(u)
 }
 
+/** Safari lets a page speak only from a tap: called in the tap when the speech itself starts later. */
+export function allowSpeech() {
+  if (!synth || synth.speaking) return
+  const u = new SpeechSynthesisUtterance(' ')
+  u.volume = 0
+  synth.speak(u)
+}
+
 /** Browsers drop the events of an utterance nobody refers to. */
 const kept = new Set<SpeechSynthesisUtterance>()
 function keep(u: SpeechSynthesisUtterance) {
