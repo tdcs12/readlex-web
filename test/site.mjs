@@ -76,6 +76,7 @@ try {
   step('sentence')
   await tap('Nobody', 3)
   await page.locator('.gloss-row').first().waitFor()
+  await page.waitForTimeout(400)
   await shot('sentence')
   await page.locator('.panel .dot').nth(1).click()
   await page.locator('.marks .hl').first().waitFor()
