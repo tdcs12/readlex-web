@@ -1,0 +1,15 @@
+{
+  "name": "ReadLex",
+  "short_name": "ReadLex",
+  "description": "E-könyv-olvasó szótárral, fordítóval és felolvasóval",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1F4E5F",
+  "theme_color": "#1F4E5F",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

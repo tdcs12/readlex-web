@@ -1,0 +1,9 @@
+node_modules/
+dist/
+target/
+src/generated/
+public/bergamot/
+public/pdfjs/
+public/tesseract/
+public/packs/
+public/ocr/

@@ -1,0 +1,71 @@
+# Compiles ReadLex for the web, tests it and publishes it with GitHub Pages.
+# Pages needs a public repository on the free plan: while the repository is private, the last job is skipped.
+# (Settings › Pages › Source: "GitHub Actions")
+name: ReadLex web
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Book readers (Java → JavaScript)
+        run: npm run core
+      - name: Dictionaries and text recognition data
+        run: npm run packs
+      - run: npm run build
+      - run: npm test
+      - name: Browsers
+        run: npx playwright-core install --with-deps chromium webkit
+      - name: The site as on an iPhone (Chromium)
+        run: node test/site.mjs chromium shots
+      - name: The site as on an iPhone (WebKit, the engine of Safari)
+        run: node test/site.mjs webkit shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots
+          path: shots
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ !github.event.repository.private }}
+        with:
+          path: dist
+          retention-days: 1
+
+  publish:
+    if: ${{ !github.event.repository.private }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
